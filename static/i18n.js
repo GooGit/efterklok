@@ -582,10 +582,10 @@
     });
 
     const toggleLabel = currentLang.toUpperCase();
-    ["btn-lang-toggle", "btn-login-lang"].forEach((id) => {
-      const btn = document.getElementById(id);
-      if (btn) btn.textContent = `🌐 ${toggleLabel}`;
-    });
+    const topbarBtn = document.getElementById("btn-lang-toggle");
+    if (topbarBtn) topbarBtn.textContent = toggleLabel;
+    const loginBtn = document.getElementById("btn-login-lang");
+    if (loginBtn) loginBtn.textContent = `🌐 ${toggleLabel}`;
   }
 
   function setLang(lang, { persist = true } = {}) {

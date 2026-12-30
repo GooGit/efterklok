@@ -1,10 +1,10 @@
-const CACHE_NAME = "efterklok-shell-v21";
+const CACHE_NAME = "efterklok-shell-v22";
 const SHELL_FILES = [
   "/",
   "/index.html",
-  "/styles.css?v=21",
-  "/i18n.js?v=21",
-  "/app.js?v=21",
+  "/styles.css?v=22",
+  "/i18n.js?v=22",
+  "/app.js?v=22",
   "/manifest.json",
   "/icons/icon.svg"
 ];

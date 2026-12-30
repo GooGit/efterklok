@@ -15,7 +15,18 @@ It is designed for **<10-second logging at the dinner table**—not as a heavy b
 > - Use this software entirely at your own risk.
 
 > [!TIP]
-> **Bilingual UI & AI (`EN` / `SV`):** Switch between **English** and **Swedish** anytime using the `🌐 EN / SV` toggle on the login screen or top bar. Set `APP_LOCALE=en` (default) or `APP_LOCALE=sv` in `.env` for the server default and scheduled nightly evaluations.
+> **Bilingual UI & AI (`EN` / `SV`):** Switch between **English** and **Swedish** anytime using the `EN` / `SV` toggle on the login screen or top bar. Set `APP_LOCALE=en` (default) or `APP_LOCALE=sv` in `.env` for the server default and scheduled nightly evaluations.
+
+---
+
+## Screenshots
+
+*All screenshots below use 100% synthetic demo data (click any image for full resolution).*
+
+| Meal Analysis & Place Memory | 2–5 Meal Curve Overlay | Pattern Insights | Pre-Meal Chat |
+| :---: | :---: | :---: | :---: |
+| <img src="assets/screenshots/01-meal-analysis.png" alt="Meal analysis with macros, FPU warning, and same-restaurant GPS memory" width="210" /> | <img src="assets/screenshots/02-history-overlay.png" alt="History tab with 2-meal 5-hour CGM overlay comparison" width="210" /> | <img src="assets/screenshots/03-pattern-insights.png" alt="Cross-meal pattern insights and time-of-day TIR breakdown" width="210" /> | <img src="assets/screenshots/04-premeal-chat.png" alt="Pre-meal chat with live CGM and IOB context and linked pre-bolus" width="210" /> |
+| Macros, FPU alert, components & same-restaurant 5h curve | Compare 2–5 curves side-by-side with exercise & correction markers | Diurnal TIR buckets and recurring cross-meal patterns | Query past dishes/places with live CGM/IOB & linked pre-bolus |
 
 ---
 
