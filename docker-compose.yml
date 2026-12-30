@@ -1,0 +1,51 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-efterklok}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-efterklok}
+      POSTGRES_DB: ${POSTGRES_DB:-efterklok}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./scripts/init_db.sql:/docker-entrypoint-initdb.d/01_init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-efterklok} -d ${POSTGRES_DB:-efterklok}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  web:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-efterklok}:${POSTGRES_PASSWORD:-efterklok}@db:5432/${POSTGRES_DB:-efterklok}
+      IMAGE_STORAGE_DIR: /app/data/images
+    ports:
+      # Bound to localhost by default — put behind Cloudflare Tunnel, Nginx, Caddy, or a VPN
+      - "127.0.0.1:${PORT:-8002}:8002"
+    volumes:
+      - ./data/images:/app/data/images
+
+  worker:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-efterklok}:${POSTGRES_PASSWORD:-efterklok}@db:5432/${POSTGRES_DB:-efterklok}
+      IMAGE_STORAGE_DIR: /app/data/images
+    volumes:
+      - ./data/images:/app/data/images
+    command: ["python", "-m", "app.jobs.nightly_eval", "--daemon", "--hour", "3", "--minute", "30"]
+
+volumes:
+  pgdata:

@@ -1,0 +1,12 @@
+# Adjust User and paths (/opt/efterklok) to match your Linux host before enabling.
+[Unit]
+Description=Efterklok Nightly Nightscout & AI Evaluation Job
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=efterklok
+WorkingDirectory=/opt/efterklok
+EnvironmentFile=/opt/efterklok/.env
+ExecStart=/opt/efterklok/venv/bin/python -m app.jobs.nightly_eval

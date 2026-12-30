@@ -1,0 +1,16 @@
+# Adjust User and paths (/opt/efterklok) to match your Linux host before enabling.
+[Unit]
+Description=Efterklok FastAPI Web App
+After=network.target postgresql.service
+
+[Service]
+Type=simple
+User=efterklok
+WorkingDirectory=/opt/efterklok
+EnvironmentFile=/opt/efterklok/.env
+ExecStart=/opt/efterklok/venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8002
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1120">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>Efterklok</title>
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" type="image/svg+xml" href="/icons/icon.svg">
+  <link rel="stylesheet" href="/styles.css?v=21">
+</head>
+<body>
+  <!-- PIN Login -->
+  <div id="login-screen" class="login-screen hidden">
+    <div class="login-card">
+      <div class="login-lang-row">
+        <button id="btn-login-lang" type="button" class="icon-btn lang-btn" data-i18n-title="topbar.lang_title">🌐 EN</button>
+      </div>
+      <h1>Efterklok</h1>
+      <p class="muted" data-i18n="login.subtitle">Enter your PIN to unlock the app on this device.</p>
+      <form id="login-form">
+        <input id="pin-input" type="password" inputmode="numeric" autocomplete="current-password" data-i18n-placeholder="login.pin_placeholder" placeholder="PIN code" required>
+        <button type="submit" class="btn btn-primary btn-full" data-i18n="login.unlock">Unlock</button>
+        <p id="login-error" class="error-text hidden"></p>
+      </form>
+      <p class="login-disclaimer" data-i18n="login.disclaimer">
+        Not a medical device. AI estimates and history are not medical advice or dosing prescriptions.
+      </p>
+    </div>
+  </div>
+
+  <!-- Main App -->
+  <div id="app-shell" class="app-shell hidden">
+    <header class="topbar">
+      <div class="topbar-brand">
+        <span class="brand-dot"></span>
+        <span>EFTERKLOK</span>
+      </div>
+      <button id="live-bg-pill" type="button" class="live-bg-pill hidden" data-i18n-title="topbar.live_bg_title" title="Live CGM &amp; IOB from Nightscout (click to refresh)"></button>
+      <div class="topbar-actions">
+        <button id="btn-lang-toggle" type="button" class="icon-btn lang-btn" data-i18n-title="topbar.lang_title" title="Switch language (EN / SV)">🌐 EN</button>
+        <button id="btn-run-eval" class="icon-btn" data-i18n-title="topbar.sync_title" title="Sync pending meals &amp; Nightscout">🔄</button>
+        <button id="btn-logout" class="icon-btn" data-i18n-title="topbar.logout_title" title="Log out">🔒</button>
+      </div>
+    </header>
+
+    <div id="toast" class="toast hidden"></div>
+
+    <main class="main-content">
+      <!-- TAB 1: NEW MEAL -->
+      <section id="tab-meal" class="tab-panel active">
+        <div id="pending-bolus-banner" class="pending-bolus-banner hidden">
+          <span id="pending-bolus-text"></span>
+          <button id="btn-dismiss-pending-bolus" type="button" class="pending-bolus-dismiss" data-i18n-title="meal.pending_bolus_dismiss_title" title="Dismiss pending pre-bolus">✕</button>
+        </div>
+        <div id="chat-context-banner" class="pending-bolus-banner chat-context-banner hidden">
+          <span id="chat-context-text"></span>
+          <button id="btn-dismiss-chat-context" type="button" class="pending-bolus-dismiss" data-i18n-title="meal.chat_ctx_dismiss_title" title="Exclude chat context from this meal">✕</button>
+        </div>
+        <div id="meal-form-section">
+          <div class="photo-actions">
+            <label class="btn btn-primary photo-btn">
+              <span data-i18n="meal.take_photo">📸 Take photo</span>
+              <input id="camera-input" type="file" accept="image/*" capture="environment" hidden>
+            </label>
+            <label class="btn btn-secondary photo-btn">
+              <span data-i18n="meal.gallery">🖼️ Gallery</span>
+              <input id="gallery-input" type="file" accept="image/*" multiple hidden>
+            </label>
+          </div>
+
+          <div id="preview-container" class="preview-container hidden">
+            <div id="preview-grid" class="preview-grid"></div>
+            <div id="preview-count" class="muted small mt-8"></div>
+          </div>
+
+          <div class="card">
+            <div class="field-label" data-i18n="meal.time_label">Meal time</div>
+            <div id="meal-time-chips" class="chip-row">
+              <button type="button" class="chip hidden" id="chip-exif-time" data-mode="exif" data-i18n="meal.photo_chip">📸 Photo</button>
+              <button type="button" class="chip active" data-mode="offset" data-min="0" data-i18n="common.now">Now</button>
+              <button type="button" class="chip" data-mode="offset" data-min="-15">-15m</button>
+              <button type="button" class="chip" data-mode="offset" data-min="-30">-30m</button>
+              <button type="button" class="chip" data-mode="custom" data-i18n="common.other">Other</button>
+            </div>
+            <input id="meal-custom-time" type="datetime-local" class="input hidden mt-8">
+          </div>
+
+          <div class="card">
+            <div class="field-label" data-i18n="meal.upcoming_activity">Upcoming activity (optional)</div>
+            <div id="meal-activity-chips" class="chip-row">
+              <button type="button" class="chip active" data-type="none" data-i18n="common.none">None</button>
+              <button type="button" class="chip" data-type="gym" data-i18n="act.gym">🏋️ Gym</button>
+              <button type="button" class="chip" data-type="walk" data-i18n="act.walk">🚶 Walk</button>
+              <button type="button" class="chip" data-type="cycling" data-i18n="act.cycling">🚴 Cycling</button>
+              <button type="button" class="chip" data-type="running" data-i18n="act.running">🏃 Running</button>
+            </div>
+            <div id="meal-activity-offset-row" class="hidden mt-8">
+              <div class="field-label" data-i18n="meal.start_time">Start time</div>
+              <div id="meal-offset-chips" class="chip-row">
+                <button type="button" class="chip" data-offset="0" data-i18n="common.now">Now</button>
+                <button type="button" class="chip" data-offset="60">+1h</button>
+                <button type="button" class="chip active" data-offset="120">+2h</button>
+                <button type="button" class="chip" data-offset="180">+3h</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div id="meal-location-box" class="meal-location-box">
+              <div id="meal-location-empty" class="meal-location-empty">
+                <button id="btn-meal-locate" type="button" class="text-btn-muted" data-i18n="meal.add_location">📍 Add location (restaurant memory)</button>
+              </div>
+              <div id="meal-location-active" class="hidden">
+                <div class="meal-location-bar">
+                  <span id="meal-location-status" class="meal-location-badge"></span>
+                  <button id="btn-clear-meal-location" type="button" class="pending-bolus-dismiss" data-i18n-title="meal.location_clear_title" title="Remove GPS location for this meal">✕</button>
+                </div>
+                <input id="meal-place-label" type="text" class="input mt-8" maxlength="120" data-i18n-placeholder="meal.place_placeholder" placeholder="Place / restaurant (optional, e.g. Pizzeria Napoli)...">
+                <div id="meal-nearby-hint" class="meal-nearby-hint hidden mt-8"></div>
+              </div>
+            </div>
+            <input id="meal-note" type="text" class="input mt-8" data-i18n-placeholder="meal.note_placeholder" placeholder="Note (e.g. large portion, dessert)...">
+            <button id="btn-analyze" type="button" class="btn btn-accent btn-full mt-12" disabled data-i18n="meal.analyze_save">
+              ✨ Analyze &amp; Save
+            </button>
+          </div>
+        </div>
+
+        <!-- AI Result & Direct Insulin Logging -->
+        <div id="meal-result-card" class="card result-card hidden">
+          <div class="result-header">
+            <h2 id="res-dish-name"></h2>
+            <span id="res-speed-badge" class="badge"></span>
+          </div>
+          <div id="res-place-badge" class="res-place-badge hidden"></div>
+          <div class="macro-grid">
+            <div class="macro-box"><span class="macro-val" id="res-carbs">0g</span><span class="macro-lbl" data-i18n="meal.carbs">Carbs</span></div>
+            <div class="macro-box"><span class="macro-val" id="res-fat">0g</span><span class="macro-lbl" data-i18n="meal.fat">Fat</span></div>
+            <div class="macro-box"><span class="macro-val" id="res-protein">0g</span><span class="macro-lbl" data-i18n="meal.protein">Protein</span></div>
+          </div>
+
+          <div id="res-fpu-banner" class="fpu-banner hidden"></div>
+          <div id="res-components-list" class="components-list hidden"></div>
+
+          <div class="advice-box">
+            <div class="advice-title" data-i18n="meal.advice_title">⚠️ Memory &amp; Insights</div>
+            <p id="res-advice"></p>
+            <button id="btn-followup-chat" type="button" class="text-btn-muted mt-8" style="padding:0" data-i18n="meal.followup_chat">💬 Reply / follow up in chat →</button>
+          </div>
+
+          <div id="res-similar-list" class="similar-list"></div>
+
+          <div class="insulin-box">
+            <div class="field-label" data-i18n="meal.log_insulin_label">💉 Log dose to Nightscout (xDrip+)</div>
+            <div id="insulin-timing-chips" class="chip-row mb-8">
+              <button type="button" class="chip active" data-prebolus="0" data-i18n="common.now">Now</button>
+              <button type="button" class="chip" data-prebolus="5">-5 min</button>
+              <button type="button" class="chip" data-prebolus="10">-10 min</button>
+              <button type="button" class="chip" data-prebolus="15">-15 min</button>
+            </div>
+            <p id="insulin-time-preview" class="muted small mb-8"></p>
+            <div class="insulin-row">
+              <input id="insulin-units-input" type="number" step="0.5" min="0.5" max="50" inputmode="decimal" class="input insulin-input" data-i18n-placeholder="meal.insulin_placeholder" placeholder="e.g. 5.5">
+              <span class="unit-label" data-i18n="common.unit_insulin">U</span>
+              <button id="btn-send-insulin" type="button" class="btn btn-primary" data-i18n="meal.send_now">Send now</button>
+            </div>
+            <p id="insulin-status-msg" class="muted small mt-8 hidden"></p>
+          </div>
+
+          <button id="btn-meal-done" type="button" class="btn btn-secondary btn-full mt-12" data-i18n="meal.done_btn">
+            ✓ Done / Clear for next meal
+          </button>
+        </div>
+      </section>
+
+      <!-- TAB 2: ASK EFTERKLOK (CHAT) -->
+      <section id="tab-chat" class="tab-panel chat-tab-panel">
+        <div class="card chat-card">
+          <div class="chat-header">
+            <div class="field-label" style="margin-bottom:0" data-i18n="chat.title">💬 Ask Efterklok (pre-meal)</div>
+            <button id="btn-chat-clear" type="button" class="text-btn-danger hidden" data-i18n="common.clear">Clear</button>
+          </div>
+          <div id="chat-empty-hint" class="chat-empty-hint muted small" data-i18n="chat.empty_hint">
+            Ask about an upcoming dish or restaurant, or snap 📷 a nutrition label. Chat photos are temporary and never saved to your history.
+          </div>
+          <div id="chat-messages" class="chat-messages hidden"></div>
+          <div class="chat-composer">
+            <div id="chat-prebolus-bar" class="chat-prebolus-bar hidden">
+              <span class="chat-prebolus-label" data-i18n="chat.prebolus_label">💉 Pre-bolus now:</span>
+              <input id="chat-prebolus-input" type="number" step="0.5" min="0.5" max="50" inputmode="decimal" class="input chat-prebolus-input" data-i18n-placeholder="common.unit_insulin" placeholder="U">
+              <button id="btn-chat-prebolus" type="button" class="btn btn-secondary chat-prebolus-btn" data-i18n="common.log">Log</button>
+            </div>
+            <div id="chat-move-meal-row" class="chat-move-meal-row hidden">
+              <button id="btn-chat-to-meal" type="button" class="text-btn-muted" data-i18n="chat.use_photo_in_meal">⬆️ Use photo in New Meal</button>
+            </div>
+            <div id="chat-photo-preview" class="chat-photo-preview hidden"></div>
+            <form id="chat-form" class="chat-form mt-8">
+              <label class="icon-btn chat-photo-btn" data-i18n-title="chat.attach_photo_title" title="Attach photo / nutrition label (never saved to history)">
+                📷
+                <input id="chat-image-input" type="file" accept="image/*" multiple hidden>
+              </label>
+              <input id="chat-input" type="text" class="input" data-i18n-placeholder="chat.input_placeholder" placeholder="Ask a question or attach 📷 nutrition label..." maxlength="1000">
+              <button id="btn-chat-send" type="submit" class="btn btn-primary" data-i18n="common.send">Send</button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: ACTIVITY -->
+      <section id="tab-activity" class="tab-panel">
+        <div class="card">
+          <div class="field-label" data-i18n="act.quick_title">Quick-log activity</div>
+          <div id="act-type-chips" class="chip-row">
+            <button type="button" class="chip active" data-type="gym" data-i18n="act.gym">🏋️ Gym</button>
+            <button type="button" class="chip" data-type="walk" data-i18n="act.walk">🚶 Walk</button>
+            <button type="button" class="chip" data-type="cycling" data-i18n="act.cycling">🚴 Cycling</button>
+            <button type="button" class="chip" data-type="running" data-i18n="act.running">🏃 Running</button>
+            <button type="button" class="chip" data-type="other" data-i18n="act.other">⚡ Other</button>
+          </div>
+
+          <div class="field-label mt-12" data-i18n="act.start_time">Start time</div>
+          <div id="act-start-chips" class="chip-row">
+            <button type="button" class="chip active" data-offset="0" data-i18n="common.now">Now</button>
+            <button type="button" class="chip" data-offset="60">+1h</button>
+            <button type="button" class="chip" data-offset="120">+2h</button>
+            <button type="button" class="chip" data-offset="-30">-30m</button>
+            <button type="button" class="chip" data-offset="custom" data-i18n="act.time_chip">Time</button>
+          </div>
+          <input id="act-custom-time" type="datetime-local" class="input hidden mt-8">
+
+          <div class="field-label mt-12" data-i18n="act.duration">Duration</div>
+          <div id="act-duration-chips" class="chip-row">
+            <button type="button" class="chip" data-min="30">30m</button>
+            <button type="button" class="chip" data-min="45">45m</button>
+            <button type="button" class="chip active" data-min="60">60m</button>
+            <button type="button" class="chip" data-min="90">90m</button>
+          </div>
+
+          <div class="field-label mt-12" data-i18n="act.intensity">Intensity</div>
+          <div id="act-intensity-chips" class="chip-row">
+            <button type="button" class="chip" data-val="low" data-i18n="act.intensity_low">Low</button>
+            <button type="button" class="chip active" data-val="moderate" data-i18n="act.intensity_moderate">Medium</button>
+            <button type="button" class="chip" data-val="high" data-i18n="act.intensity_high">High</button>
+          </div>
+
+          <input id="act-note" type="text" class="input mt-12" data-i18n-placeholder="act.note_placeholder" placeholder="Note (e.g. Leg day, brisk walk)...">
+          <button id="btn-save-activity" type="button" class="btn btn-primary btn-full mt-12" data-i18n="act.save_btn">➕ Save activity</button>
+        </div>
+
+        <div class="card">
+          <div class="field-label" data-i18n="act.recent_title">Recent &amp; planned activities (7 days)</div>
+          <div id="activity-list" class="activity-list"></div>
+        </div>
+
+        <div class="card">
+          <div class="field-label" data-i18n="act.watch_title">⌚ Smartwatch &amp; Health Connect</div>
+          <div id="health-summary-text" class="health-summary-grid" data-i18n="act.watch_loading">Loading health data...</div>
+          <p id="health-sync-meta" class="muted small mt-8 hidden"></p>
+        </div>
+      </section>
+
+      <!-- TAB 4: HISTORY -->
+      <section id="tab-history" class="tab-panel">
+        <div class="history-controls">
+          <input id="history-search" type="search" class="input" data-i18n-placeholder="hist.search_placeholder" placeholder="🔍 Search dish, place, or tag...">
+          <div id="history-filter-chips" class="chip-row mt-8">
+            <button type="button" class="chip active" data-filter="all" data-i18n="hist.filter_all">All</button>
+            <button type="button" class="chip" data-filter="deviations" data-i18n="hist.filter_deviations">⚠️ Deviations</button>
+            <button type="button" class="chip" data-filter="with_activity" data-i18n="hist.filter_activity">🏋️ Exercise</button>
+            <button type="button" class="chip" data-filter="nearby" data-i18n="hist.filter_nearby">📍 Nearby</button>
+          </div>
+          <div id="history-place-banner" class="pending-bolus-banner history-place-banner hidden mt-8">
+            <span id="history-place-banner-text"></span>
+            <button id="btn-clear-history-place" type="button" class="pending-bolus-dismiss" data-i18n-title="hist.clear_place_title" title="Clear location filter">✕</button>
+          </div>
+          <div id="history-tod-chips" class="chip-row mt-8">
+            <button type="button" class="chip active" data-tod="all" data-i18n="hist.tod_all">All times</button>
+            <button type="button" class="chip" data-tod="breakfast" data-i18n="hist.tod_breakfast">🌅 Breakfast</button>
+            <button type="button" class="chip" data-tod="lunch" data-i18n="hist.tod_lunch">☀️ Lunch</button>
+            <button type="button" class="chip" data-tod="dinner" data-i18n="hist.tod_dinner">🍽️ Dinner</button>
+            <button type="button" class="chip" data-tod="evening" data-i18n="hist.tod_evening">🌙 Evening</button>
+          </div>
+          <div class="history-tools-row mt-8">
+            <button id="btn-run-insights" type="button" class="btn btn-secondary btn-sm" data-i18n="hist.insights_btn">🧠 Pattern Insights</button>
+            <span id="insights-meta-hint" class="muted small"></span>
+          </div>
+        </div>
+        <div id="insights-panel" class="card insights-panel hidden"></div>
+        <div id="history-compare-panel" class="card compare-panel hidden"></div>
+        <div id="history-list" class="history-list"></div>
+      </section>
+
+      <!-- TAB 5: CORRECTIONS -->
+      <section id="tab-correction" class="tab-panel">
+        <div class="card">
+          <div class="field-label" data-i18n="corr.time_label">Correction time</div>
+          <div id="corr-time-chips" class="chip-row">
+            <button type="button" class="chip active" data-mode="offset" data-min="0" data-i18n="common.now">Now</button>
+            <button type="button" class="chip" data-mode="offset" data-min="-5">-5m</button>
+            <button type="button" class="chip" data-mode="offset" data-min="-15">-15m</button>
+            <button type="button" class="chip" data-mode="custom" data-i18n="common.other">Other</button>
+          </div>
+          <input id="corr-custom-time" type="datetime-local" class="input hidden mt-8">
+        </div>
+
+        <!-- Card 1: Lower high BG -->
+        <div class="card">
+          <div class="field-label" data-i18n="corr.ex_title">⬇️ Lower high BG – Exercise</div>
+          <div class="chip-row">
+            <button type="button" class="chip corr-quick-btn" data-kind="exercise" data-amount="100" data-unit="reps" data-note="Push-ups" data-i18n="corr.pushups_100" data-i18n-note="corr.note_pushups">💪 100 push-ups</button>
+            <button type="button" class="chip corr-quick-btn" data-kind="exercise" data-amount="50" data-unit="reps" data-note="Push-ups" data-i18n="corr.pushups_50" data-i18n-note="corr.note_pushups">💪 50 push-ups</button>
+            <button type="button" class="chip corr-quick-btn" data-kind="exercise" data-amount="15" data-unit="min" data-note="Walk" data-i18n="corr.walk_15" data-i18n-note="corr.note_walk">🚶 Walk 15m</button>
+          </div>
+          <div class="corr-custom-row mt-8">
+            <input id="corr-ex-amount" type="number" min="1" step="1" inputmode="numeric" class="input corr-num-input" data-i18n-placeholder="corr.amount_placeholder" placeholder="Amount">
+            <select id="corr-ex-unit" class="input corr-unit-select">
+              <option value="reps">reps</option>
+              <option value="min">min</option>
+            </select>
+            <input id="corr-ex-note" type="text" class="input" data-i18n-placeholder="corr.custom_ex_placeholder" placeholder="Custom activity...">
+            <button id="btn-corr-ex-custom" type="button" class="btn btn-secondary" data-i18n="common.save">Save</button>
+          </div>
+
+          <div class="field-label mt-12" data-i18n="corr.ins_title">💉 Extra correction insulin</div>
+          <div class="chip-row">
+            <button type="button" class="chip corr-quick-btn" data-kind="insulin" data-amount="1" data-unit="U" data-note="Correction" data-i18n-note="corr.note_correction">+1</button>
+            <button type="button" class="chip corr-quick-btn" data-kind="insulin" data-amount="1.5" data-unit="U" data-note="Correction" data-i18n-note="corr.note_correction">+1.5</button>
+            <button type="button" class="chip corr-quick-btn" data-kind="insulin" data-amount="2" data-unit="U" data-note="Correction" data-i18n-note="corr.note_correction">+2</button>
+            <button type="button" class="chip corr-quick-btn" data-kind="insulin" data-amount="3" data-unit="U" data-note="Correction" data-i18n-note="corr.note_correction">+3</button>
+          </div>
+          <div class="corr-custom-row mt-8">
+            <input id="corr-ins-amount" type="number" min="0.5" max="50" step="0.5" inputmode="decimal" class="input corr-num-input" data-i18n-placeholder="corr.custom_dose_placeholder" placeholder="Custom">
+            <span class="unit-label" data-i18n="common.unit_insulin">U</span>
+            <button id="btn-corr-ins-custom" type="button" class="btn btn-primary" data-i18n="common.save">Save</button>
+          </div>
+          <label class="checkbox-row mt-8">
+            <input id="corr-sync-ns" type="checkbox" checked>
+            <span class="small muted" data-i18n="corr.sync_ins_ns">Sync extra insulin to Nightscout</span>
+          </label>
+        </div>
+
+        <!-- Card 2: Raise low BG -->
+        <div class="card">
+          <div class="field-label" data-i18n="corr.carbs_title">⬆️ Raise low BG – Candy / Fast Carbs</div>
+          <div class="chip-row">
+            <button type="button" class="chip corr-quick-btn" data-kind="carbs" data-amount="10" data-unit="g">🍬 10g</button>
+            <button type="button" class="chip corr-quick-btn" data-kind="carbs" data-amount="15" data-unit="g">🍬 15g</button>
+            <button type="button" class="chip corr-quick-btn" data-kind="carbs" data-amount="20" data-unit="g">🍬 20g</button>
+            <button type="button" class="chip corr-quick-btn" data-kind="carbs" data-amount="30" data-unit="g">🍬 30g</button>
+          </div>
+          <div class="corr-custom-row mt-8">
+            <input id="corr-carbs-amount" type="number" min="1" max="300" step="1" inputmode="numeric" class="input corr-num-input" data-i18n-placeholder="corr.grams_placeholder" placeholder="Grams">
+            <input id="corr-carbs-note" type="text" class="input" data-i18n-placeholder="corr.carbs_note_placeholder" placeholder="e.g. Candy, Dextrose">
+            <button id="btn-corr-carbs-custom" type="button" class="btn btn-secondary" data-i18n="common.save">Save</button>
+          </div>
+          <label class="checkbox-row mt-8">
+            <input id="corr-carbs-sync-ns" type="checkbox" checked>
+            <span class="small muted" data-i18n="corr.sync_carbs_ns">Sync fast carbs to Nightscout</span>
+          </label>
+        </div>
+
+        <!-- Recent corrections -->
+        <div class="card">
+          <div class="field-label" data-i18n="corr.recent_title">Recent corrections (7 days)</div>
+          <div id="correction-list" class="activity-list"></div>
+        </div>
+      </section>
+    </main>
+
+    <nav class="bottom-nav">
+      <button type="button" class="nav-btn active" data-tab="tab-meal">
+        <span class="nav-icon">➕</span>
+        <span data-i18n="nav.meal">New Meal</span>
+      </button>
+      <button type="button" class="nav-btn" data-tab="tab-chat">
+        <span class="nav-icon">💬</span>
+        <span data-i18n="nav.chat">Ask</span>
+      </button>
+      <button type="button" class="nav-btn" data-tab="tab-activity">
+        <span class="nav-icon">🏃</span>
+        <span data-i18n="nav.activity">Activity</span>
+      </button>
+      <button type="button" class="nav-btn" data-tab="tab-correction">
+        <span class="nav-icon">⚡</span>
+        <span data-i18n="nav.correction">Correct</span>
+      </button>
+      <button type="button" class="nav-btn" data-tab="tab-history">
+        <span class="nav-icon">📊</span>
+        <span data-i18n="nav.history">History</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Fullscreen photo modal -->
+  <div id="image-modal" class="image-modal hidden">
+    <div id="modal-gallery" class="modal-gallery"></div>
+  </div>
+
+  <script src="/i18n.js?v=21"></script>
+  <script src="/app.js?v=21"></script>
+</body>
+</html>
